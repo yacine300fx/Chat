@@ -1,0 +1,442 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>دردشتنا الخاصة</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700&family=Tajawal:wght@400;500;700&display=swap">
+<style>
+/* Layout: one-screen messenger. Header band, scrolling message field, composer band with a sticker tray that slides up. */
+:root {
+  --bg: #E8EDF0;
+  --dot: #D3DBE0;
+  --bar: #F7FAFB;
+  --line: #D3DCE1;
+  --ink: #16232A;
+  --muted: #5B6B73;
+  --theirs: #FFFFFF;
+  --mine: #CDEFE4;
+  --mine-ink: #0F2A24;
+  --accent: #13806B;
+  --accent-ink: #FFFFFF;
+  --field: #FFFFFF;
+  --danger: #B3342B;
+  --font-body: "Tajawal", "Segoe UI", system-ui, sans-serif;
+  --font-head: "Cairo", "Tajawal", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0C1317; --dot: #15212A; --bar: #101A1F; --line: #22323A; --ink: #E6EEF1; --muted: #8FA3AC;
+    --theirs: #1A272E; --mine: #14584B; --mine-ink: #E9FBF6; --accent: #2FB99C; --accent-ink: #04201A;
+    --field: #17232A; --danger: #FF8A80; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0C1317; --dot: #15212A; --bar: #101A1F; --line: #22323A; --ink: #E6EEF1; --muted: #8FA3AC;
+  --theirs: #1A272E; --mine: #14584B; --mine-ink: #E9FBF6; --accent: #2FB99C; --accent-ink: #04201A;
+  --field: #17232A; --danger: #FF8A80; color-scheme: dark;
+}
+
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.5; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+#app { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+.inner { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* header */
+#top { background: var(--bar); border-bottom: 1px solid var(--line); flex: none; }
+#top .inner { display: flex; align-items: center; gap: 12px; padding-block: 10px; min-width: 0; }
+#avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--line); flex: none; object-fit: cover; }
+#who { min-width: 0; }
+#name { font-family: var(--font-head); font-weight: 700; font-size: 17px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sub { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+#sub svg { width: 13px; height: 13px; flex: none; }
+
+/* notices */
+#note { flex: none; background: var(--mine); color: var(--mine-ink); font-size: 14px; }
+#note .inner { padding-block: 8px; }
+
+/* messages */
+#list {
+  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  display: flex; flex-direction: column; gap: 6px;
+  padding-block: 14px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background-image: radial-gradient(var(--dot) 1.2px, transparent 1.4px);
+  background-size: 22px 22px;
+}
+.day { align-self: center; margin-block: 8px 4px; font-size: 13px; color: var(--muted); background: var(--bar); border: 1px solid var(--line); border-radius: 999px; padding: 2px 12px; }
+.row { max-width: min(78%, 520px); min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.row.mine { align-self: flex-start; align-items: flex-start; }
+.row.theirs { align-self: flex-end; align-items: flex-end; }
+.bubble { background: var(--theirs); border-radius: 18px; padding: 7px 13px 6px; min-width: 0; box-shadow: 0 1px 0 var(--line); }
+.row.mine .bubble { background: var(--mine); color: var(--mine-ink); border-end-start-radius: 5px; }
+.row.theirs .bubble { border-end-end-radius: 5px; }
+.txt { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 17px; line-height: 1.55; }
+.time { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; padding-inline: 4px; }
+.row.mine .bubble .time { color: inherit; opacity: .7; }
+.bubble .time { display: block; padding: 0; margin-top: 1px; }
+.acts { display: flex; gap: 8px; }
+.acts button { font-size: 13px; color: var(--danger); border: 1px solid var(--line); border-radius: 999px; padding: 2px 12px; background: var(--bar); }
+.empty { margin: auto; text-align: center; color: var(--muted); max-width: 26ch; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.empty b { font-family: var(--font-head); color: var(--ink); font-size: 18px; }
+
+/* stickers */
+.stk { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 24px 24px 24px 8px; padding: 10px 12px; color: #1B1B1B; font-weight: 700; border: 2px solid rgba(0,0,0,.08); text-align: center; }
+.stk .e { font-size: 40px; line-height: 1.1; }
+.stk .t { font-size: 14px; line-height: 1.25; }
+.stk.big { width: 138px; padding: 14px 10px; }
+.stk.big .e { font-size: 58px; }
+.stk.big .t { font-size: 18px; }
+.row.mine .stk.big { transform: rotate(-3deg); }
+.row.theirs .stk.big { transform: rotate(3deg); }
+
+/* composer */
+#bottom { flex: none; background: var(--bar); border-top: 1px solid var(--line); }
+#bottom .inner { padding-block: 8px; padding-bottom: calc(8px + 0px); }
+#compose { display: flex; align-items: flex-end; gap: 8px; }
+#inp { flex: 1; min-width: 0; resize: none; max-height: 128px; background: var(--field); color: var(--ink); border: 1px solid var(--line); border-radius: 22px; padding: 9px 16px; font: inherit; font-size: 17px; line-height: 1.45; }
+#inp::placeholder { color: var(--muted); }
+.ibtn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--muted); }
+.ibtn svg { width: 24px; height: 24px; }
+.ibtn[aria-pressed="true"] { color: var(--accent); background: var(--line); }
+#send { background: var(--accent); color: var(--accent-ink); }
+#send:disabled { opacity: .4; cursor: default; }
+#send svg { transform: scaleX(-1); }
+#compose.off { opacity: .55; pointer-events: none; }
+
+#tray { border-top: 1px solid var(--line); background: var(--bar); height: 270px; display: flex; flex-direction: column; }
+#tray[hidden] { display: none; }
+#tabs { display: flex; gap: 6px; padding-block: 8px 4px; }
+#tabs button { font-size: 14px; font-weight: 500; padding: 3px 14px; border-radius: 999px; color: var(--muted); }
+#tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+#grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 10px; padding-block: 6px 12px; align-content: start; }
+#grid.stickers { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+#grid.emoji { grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 4px; }
+#grid .stk { width: 100%; padding: 8px 6px; }
+#grid .stk .e { font-size: 32px; }
+#grid .stk .t { font-size: 13px; }
+#grid .eb { font-size: 28px; line-height: 1; height: 46px; border-radius: 10px; }
+#grid .eb:hover { background: var(--line); }
+
+#toast { position: fixed; inset-inline: 0; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; pointer-events: none; }
+#toast span { background: var(--ink); color: var(--bg); border-radius: 999px; padding: 6px 16px; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+</style>
+
+<div id="app">
+  <header id="top"><div class="inner">
+    <img id="avatar" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+    <div id="who">
+      <div id="name">دردشتنا</div>
+      <div id="sub">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <span id="subtxt">خاصة بيننا فقط</span>
+      </div>
+    </div>
+  </div></header>
+
+  <div id="note" hidden><div class="inner" id="notetxt"></div></div>
+
+  <main id="list" aria-live="polite"></main>
+
+  <footer id="bottom">
+    <div id="tray" hidden>
+      <div class="inner" style="display:flex;flex-direction:column;min-height:0;flex:1">
+        <div id="tabs" role="tablist">
+          <button role="tab" id="tab-stk" aria-selected="true">ملصقات</button>
+          <button role="tab" id="tab-emo" aria-selected="false">إيموجي</button>
+        </div>
+        <div id="grid" class="stickers"></div>
+      </div>
+    </div>
+    <div class="inner">
+      <div id="compose">
+        <button class="ibtn" id="trayBtn" aria-pressed="false" aria-label="الملصقات والإيموجي">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 14.2c1 1.5 2.4 2.3 4 2.3s3-.8 4-2.3"/><circle cx="9" cy="9.8" r=".6" fill="currentColor"/><circle cx="15" cy="9.8" r=".6" fill="currentColor"/></svg>
+        </button>
+        <textarea id="inp" rows="1" maxlength="2000" placeholder="اكتب رسالة" aria-label="الرسالة"></textarea>
+        <button class="ibtn" id="send" aria-label="إرسال" disabled>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z"/></svg>
+        </button>
+      </div>
+    </div>
+  </footer>
+</div>
+<div id="toast" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var D = document;
+  var $ = function (id) { return D.getElementById(id); };
+  D.documentElement.lang = 'ar';
+  D.documentElement.dir = 'rtl';
+
+  var STICKERS = [
+    { id: 'hala', t: 'هلا والله', e: '👋', c: '#FFD966' },
+    { id: 'tamam', t: 'تمام', e: '👌', c: '#9BE3B0' },
+    { id: 'haha', t: 'ههههه', e: '😂', c: '#FFB38A' },
+    { id: 'miss', t: 'اشتقتلك', e: '🥹', c: '#F6A5C0' },
+    { id: 'wein', t: 'وينك؟', e: '🧐', c: '#A9C8FF' },
+    { id: 'sabah', t: 'صباح الخير', e: '☀️', c: '#FFE08A' },
+    { id: 'layl', t: 'تصبح على خير', e: '🌙', c: '#B7B3F5' },
+    { id: 'shukr', t: 'شكراً', e: '🙏', c: '#A8E6E0' },
+    { id: 'la', t: 'لا لا لا', e: '🙅', c: '#FFABA3' },
+    { id: 'aywa', t: 'ايوه', e: '✅', c: '#B5E8A0' },
+    { id: 'zaalan', t: 'زعلان', e: '😤', c: '#FFC09F' },
+    { id: 'habibi', t: 'حبيبي', e: '❤️', c: '#FFB3C7' },
+    { id: 'hader', t: 'حاضر', e: '🫡', c: '#C5D9FF' },
+    { id: 'tayeb', t: 'طيب', e: '🙂', c: '#E6E1A0' },
+    { id: 'nays', t: 'نعسان', e: '😴', c: '#CBC5F0' },
+    { id: 'jooaan', t: 'جوعان', e: '🍔', c: '#FFD3A0' },
+    { id: 'wallah', t: 'والله؟!', e: '😮', c: '#A7DCF2' },
+    { id: 'khalas', t: 'خلاص', e: '🤝', c: '#C9E8A5' },
+    { id: 'lahza', t: 'لحظة', e: '⏳', c: '#E5CFA5' },
+    { id: 'mabrouk', t: 'مبروك', e: '🎉', c: '#FFC2E0' },
+    { id: 'asef', t: 'آسف', e: '🥺', c: '#D5C5EE' },
+    { id: 'ahebbak', t: 'أحبك', e: '😍', c: '#FFAFC0' }
+  ];
+  var STK = {};
+  STICKERS.forEach(function (s) { STK[s.id] = s; });
+  var EMOJI = ['😀','😁','😂','🤣','😊','😍','😘','😎','🤔','😅','😭','😡','🥰','😴','🙄','😉','🤗','😬','🥳','😇','🤩','😏','😢','😱','🙏','👍','👎','👏','💪','🙌','👀','🔥','💯','❤️','💔','✨','🎉','☕','🍕','🌹','🌙','☀️','⭐','🤝','😋','🤭','😜','🫶'];
+
+  var tf = new Intl.DateTimeFormat('ar-u-nu-latn', { hour: 'numeric', minute: '2-digit' });
+  var df = new Intl.DateTimeFormat('ar-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  var db = null, userNs = null, col = null;
+  var myId = null, canWrite = null, loaded = false, failed = false;
+  var msgs = [], sel = null, confirming = null, tok = 0, firstPaint = true;
+  var coarse = false;
+  try { coarse = window.matchMedia('(pointer: coarse)').matches; } catch (e) {}
+
+  function el(tag, cls, text) {
+    var e = D.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function toast(msg) {
+    var t = $('toast'); t.textContent = '';
+    t.appendChild(el('span', '', msg));
+    setTimeout(function () { if (t.firstChild && t.firstChild.textContent === msg) t.textContent = ''; }, 3500);
+  }
+  function note(msg) {
+    var n = $('note');
+    if (!msg) { n.hidden = true; return; }
+    $('notetxt').textContent = msg; n.hidden = false;
+  }
+  function canSend() { return !!(db && myId && canWrite !== false); }
+
+  function dayLabel(ts) {
+    var d = new Date(ts), now = new Date();
+    var y = new Date(now); y.setDate(now.getDate() - 1);
+    if (d.toDateString() === now.toDateString()) return 'اليوم';
+    if (d.toDateString() === y.toDateString()) return 'أمس';
+    return df.format(d);
+  }
+  function stickerNode(s, big) {
+    var n = el('div', 'stk' + (big ? ' big' : ''));
+    n.style.background = s.c;
+    n.appendChild(el('div', 'e', s.e));
+    n.appendChild(el('div', 't', s.t));
+    return n;
+  }
+
+  async function render() {
+    var my = ++tok;
+    var ids = [];
+    msgs.forEach(function (m) { if (m.from && ids.indexOf(m.from) < 0) ids.push(m.from); });
+    var ps = {};
+    if (userNs && ids.length) {
+      try { ps = await userNs.profiles(ids); } catch (e) { ps = {}; }
+    }
+    if (my !== tok) return;
+
+    // header: show the other person
+    var otherId = null;
+    for (var i = msgs.length - 1; i >= 0; i--) { if (msgs[i].from && msgs[i].from !== myId) { otherId = msgs[i].from; break; } }
+    var av = $('avatar');
+    if (otherId && ps[otherId]) {
+      $('name').textContent = ps[otherId].name || 'الطرف الآخر';
+      av.src = ps[otherId].avatarUrl;
+      $('subtxt').textContent = 'خاصة بيننا فقط';
+    } else {
+      $('name').textContent = 'دردشتنا';
+      $('subtxt').textContent = loaded ? 'بانتظار الطرف الآخر' : 'خاصة بيننا فقط';
+    }
+
+    var list = $('list');
+    var prevTop = list.scrollTop;
+    var near = firstPaint || (list.scrollHeight - list.scrollTop - list.clientHeight < 140);
+    var frag = D.createDocumentFragment();
+
+    if (!msgs.length) {
+      var em = el('div', 'empty');
+      if (!loaded && !failed) {
+        em.appendChild(el('span', '', 'جاري تحميل الرسائل…'));
+      } else {
+        em.appendChild(el('b', '', 'ما في رسائل بعد'));
+        em.appendChild(el('span', '', 'اكتب أول رسالة أو ارسل ملصق، وتوصل للطرف الآخر مباشرة.'));
+      }
+      frag.appendChild(em);
+    }
+
+    var lastDay = '';
+    msgs.forEach(function (m) {
+      var dk = new Date(m.ts || 0).toDateString();
+      if (dk !== lastDay) { lastDay = dk; frag.appendChild(el('div', 'day', dayLabel(m.ts || 0))); }
+      var mine = m.from === myId;
+      var row = el('div', 'row ' + (mine ? 'mine' : 'theirs'));
+      var time = tf.format(new Date(m.ts || 0));
+      if (m.kind === 'sticker') {
+        var s = STK[m.sid] || { t: 'ملصق', e: '🖼️', c: '#DDDDDD' };
+        row.appendChild(stickerNode(s, true));
+        row.appendChild(el('span', 'time', time));
+      } else {
+        var b = el('div', 'bubble');
+        b.appendChild(el('div', 'txt', String(m.text == null ? '' : m.text)));
+        b.appendChild(el('span', 'time', time));
+        row.appendChild(b);
+      }
+      if (mine && canSend()) {
+        row.style.cursor = 'pointer';
+        row.addEventListener('click', function () {
+          sel = (sel === m.id) ? null : m.id; confirming = null; render();
+        });
+        if (sel === m.id) {
+          var acts = el('div', 'acts');
+          var del = el('button', '', confirming === m.id ? 'تأكيد الحذف' : 'حذف');
+          del.type = 'button';
+          del.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            if (confirming !== m.id) { confirming = m.id; render(); return; }
+            confirming = null; sel = null;
+            col.doc(m.id).delete().catch(function () { toast('تعذّر حذف الرسالة'); });
+          });
+          acts.appendChild(del);
+          row.appendChild(acts);
+        }
+      }
+      frag.appendChild(row);
+    });
+
+    list.replaceChildren(frag);
+    if (near) list.scrollTop = list.scrollHeight; else list.scrollTop = prevTop;
+    firstPaint = false;
+  }
+
+  // ---- sending
+  function push(data) {
+    if (!canSend()) return Promise.resolve(false);
+    data.from = myId; data.ts = Date.now();
+    return col.add(data).then(function () { return true; }, function (e) {
+      toast(e && e.code === 'quota_exceeded' ? 'امتلأت مساحة الدردشة' : 'ما انرسلت الرسالة، جرّب مرة ثانية');
+      return false;
+    });
+  }
+  var inp = $('inp'), sendBtn = $('send');
+  function sync() {
+    inp.style.height = 'auto';
+    inp.style.height = Math.min(inp.scrollHeight, 128) + 'px';
+    sendBtn.disabled = !(canSend() && inp.value.trim());
+  }
+  function sendText() {
+    var text = inp.value.trim();
+    if (!text || !canSend()) return;
+    inp.value = ''; sync();
+    push({ kind: 'text', text: text.slice(0, 2000) }).then(function (ok) {
+      if (!ok && !inp.value) { inp.value = text; sync(); }
+    });
+  }
+  sendBtn.addEventListener('click', sendText);
+  inp.addEventListener('input', sync);
+  inp.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey && !coarse && !e.isComposing) { e.preventDefault(); sendText(); }
+  });
+
+  // ---- tray
+  var tray = $('tray'), grid = $('grid'), trayBtn = $('trayBtn');
+  var tab = 'stk';
+  function fillGrid() {
+    grid.textContent = '';
+    grid.className = tab === 'stk' ? 'stickers' : 'emoji';
+    $('tab-stk').setAttribute('aria-selected', tab === 'stk');
+    $('tab-emo').setAttribute('aria-selected', tab === 'emo');
+    if (tab === 'stk') {
+      STICKERS.forEach(function (s) {
+        var b = el('button'); b.type = 'button'; b.setAttribute('aria-label', s.t);
+        b.appendChild(stickerNode(s, false));
+        b.addEventListener('click', function () {
+          push({ kind: 'sticker', sid: s.id });
+          tray.hidden = true; trayBtn.setAttribute('aria-pressed', 'false');
+        });
+        grid.appendChild(b);
+      });
+    } else {
+      EMOJI.forEach(function (x) {
+        var b = el('button', 'eb', x); b.type = 'button';
+        b.addEventListener('click', function () {
+          var a = inp.selectionStart, z = inp.selectionEnd;
+          if (typeof a !== 'number') { a = z = inp.value.length; }
+          inp.value = inp.value.slice(0, a) + x + inp.value.slice(z);
+          inp.selectionStart = inp.selectionEnd = a + x.length;
+          sync();
+        });
+        grid.appendChild(b);
+      });
+    }
+  }
+  trayBtn.addEventListener('click', function () {
+    tray.hidden = !tray.hidden;
+    trayBtn.setAttribute('aria-pressed', String(!tray.hidden));
+    if (!tray.hidden) fillGrid();
+  });
+  $('tab-stk').addEventListener('click', function () { tab = 'stk'; fillGrid(); });
+  $('tab-emo').addEventListener('click', function () { tab = 'emo'; fillGrid(); });
+
+  // ---- start
+  function useCap(name) {
+    try {
+      if (window.claude && typeof window.claude.use === 'function') return Promise.resolve(window.claude.use(name)).catch(function () { return null; });
+    } catch (e) {}
+    return Promise.resolve(null);
+  }
+  function setComposer() {
+    $('compose').classList.toggle('off', !canSend());
+    inp.disabled = !canSend();
+    if (!db) { note('الدردشة تحتاج تسجيل الدخول بحساب Claude. افتح الرابط بعد ما تسجّل دخولك.'); }
+    else if (!myId) { note('ما قدرنا نتعرّف على حسابك، فتحت الدردشة للقراءة فقط.'); }
+    else if (canWrite === false) { note('عندك صلاحية قراءة فقط. اطلب من صاحب الصفحة يعطيك صلاحية المشاركة.'); }
+    else if (!failed) { note(''); }
+    sync();
+  }
+
+  render();
+  Promise.all([useCap('db'), useCap('user')]).then(async function (r) {
+    db = r[0]; userNs = r[1];
+    if (userNs) {
+      try { var me = await userNs.me(); myId = me && me.id ? me.id : null; } catch (e) {}
+      try { canWrite = await userNs.can('data.write'); } catch (e) {}
+    }
+    setComposer();
+    if (!db) { loaded = true; render(); return; }
+    col = db.collection('messages');
+    var timer = setTimeout(function () {
+      if (!loaded) { failed = true; note('تعذّر الوصول للرسائل حاليًا. تأكد من الإنترنت.'); render(); }
+    }, 10000);
+    col.orderBy('ts', 'desc').limit(300).onSnapshot(function (snap) {
+      msgs = snap.docs.map(function (d) { var o = Object.assign({}, d.data()); o.id = d.id; return o; }).reverse();
+      if (!snap.metadata.fromCache) { loaded = true; failed = false; clearTimeout(timer); setComposer(); }
+      else { loaded = true; }
+      render();
+    }, function (err) {
+      clearTimeout(timer); failed = true; loaded = true;
+      note('تعذّر تحميل الرسائل. أعد فتح الصفحة.'); render();
+    });
+  });
+})();
+</script>
+
+</body></html>
